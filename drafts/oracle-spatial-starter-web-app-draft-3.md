@@ -2,9 +2,9 @@
 
 Hi everyone!
 
-We now have a new Spring Boot starter for the Spatial features in Oracle AI Database 26ai, along with a sample application that shows how to use it. In this post, I will show how to run that sample locally and use it with a simple web application front end.
+In this post, I will show how to run the new Spring Boot starter for the Spatial features in Oracle AI Database 26ai by using the sample application and connecting it to a simple web application front end.
 
-The example uses Oracle AI Database 26ai Free, the Spatial sample application from the Spring Cloud Oracle repository, and a small React front end that displays landmark data on a map.
+The starter makes it easier to build Spring Boot applications that work with Oracle Spatial data and expose that data through familiar REST APIs. For this example, I am using Oracle AI Database 26ai Free, the Spatial sample application from the Spring Cloud Oracle repository, and a small React front end that displays landmark data on a map.
 
 The app will do three things:
 
