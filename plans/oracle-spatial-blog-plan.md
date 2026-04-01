@@ -9,18 +9,19 @@
 - Make the tutorial self-contained by explicitly covering local Oracle database setup, sample data seeding, project structure, and local CORS configuration before any frontend work begins.
 - Write the final post in a WordPress-friendly format that can be imported or pasted with minimal cleanup: clean Markdown or HTML-compatible heading hierarchy, simple code blocks, no exotic callout syntax, and screenshots placed where they naturally map to WordPress media insertion.
 - Use code samples and images liberally throughout the post so readers can follow the build visually and copy concrete examples at each step.
+- Assume the Spring Cloud Oracle PR is merged before publication and use the official sample application as the backend instead of maintaining a duplicate backend in this repo.
 
 ## Blog Outline
 
 1. Title: `Building a Simple Spatial Web App with the New Spring Boot Starter for Oracle AI Database 26ai`
 2. Intro: what the new starter adds, why spatial in a normal Spring Boot app is interesting, and what we are going to build.
 3. Prerequisites: Java, Maven, Node/npm, Docker, and access to the sample code.
-4. Run Oracle Database Free locally in Docker, configure the Spring Boot datasource, and explain how the sample SQL initializes the spatial table, metadata, index, and seed data.
+4. Run Oracle Database Free locally in Docker, configure the official sample application's datasource, and explain how its SQL initializes the spatial table, metadata, index, and seed data.
 5. The scenario: a tiny San Francisco landmarks app with a REST backend and a browser map.
 6. What the PR sample already gives us: landmark REST endpoints, GeoJSON payloads, and spatial query support.
-7. Show the final repo structure so readers understand the relationship between the backend and the `web/` app before we start changing code.
+7. Show the final repo structure so readers understand the relationship between the checked-out Spring Cloud Oracle sample backend and the local `web/` app before we start changing code.
 8. Run the sample and test the APIs with specific `curl` examples before writing UI code.
-9. Add local CORS configuration so the Vite frontend can call the backend during development.
+9. Add local CORS configuration to the sample backend, if needed, so the Vite frontend can call it during development.
 10. Scaffold the frontend with Vite + React + TypeScript.
 11. Start the frontend with `npm run dev`, explain why Vite uses `localhost:5173` by default, and connect that to the backend CORS settings.
 12. Display landmarks on a Leaflet map by loading an initial polygonal search area.
@@ -50,12 +51,12 @@
 
 ## Backend Plan
 
-- Treat the PR sample app as the base backend.
+- Treat the merged Spring Cloud Oracle sample app as the backend of record.
 - Include an explicit local database setup section in the post:
   - run Oracle Database Free locally with a concrete Docker command
   - use `docker run -d --name oracle-free -p 1521:1521 -e ORACLE_PWD=Welcome1 container-registry.oracle.com/database/free:latest`
   - note that the container must become healthy before the app connects
-  - configure the Spring Boot datasource in `application.yaml` or `application.properties`
+  - configure the sample application's Spring Boot datasource in `application.yaml` or `application.properties`
   - use `spring.datasource.url=jdbc:oracle:thin:@localhost:1521/FREEPDB1`
   - use the matching `spring.datasource.username` and `spring.datasource.password` properties
   - explain that the sample SQL handles table creation, `USER_SDO_GEOM_METADATA`, spatial index creation, and seed inserts
@@ -67,17 +68,17 @@
   - `POST /landmarks/within`
 - Keep the `POST /landmarks/within` request shape as `geometry` plus `mask`, since the sample already supports a caller-provided mask.
 - Do not add a generic list endpoint.
-- Add development-only CORS support for `http://localhost:5173` so the separate Vite app can call the backend cleanly during local development.
-- State explicitly in the post that this CORS setup is for local development only and should not be copied unchanged into production.
+- Add development-only CORS support for `http://localhost:5173` to the sample backend if the merged sample does not already allow the frontend origin.
+- State explicitly in the post that any CORS setup is for local development only and should not be copied unchanged into production.
 - Keep the browser/backend boundary GeoJSON-first throughout the article to match both the starter design and the web mapping ecosystem.
 
 ## Repo Structure
 
-- Use a standalone demo repo with two top-level directories:
-  - `backend/` for the Spring Boot app derived from the PR sample
-  - `web/` for the React frontend
-- In the blog, explain this layout before the frontend sections so readers know where each change belongs.
-- Point the wrap-up GitHub link at this finished demo repo rather than at the original PR.
+- Use the merged Spring Cloud Oracle sample app as the backend and this repo as the frontend-only companion project.
+- In the blog, explain clearly that readers will run the official sample backend from the Spring Cloud Oracle repository and the `web/` frontend from this repository.
+- Point the wrap-up GitHub links at both:
+  - the merged upstream sample in Spring Cloud Oracle
+  - this frontend companion repo
 
 ## Frontend Plan
 
@@ -116,7 +117,6 @@
 
 - Keep `GET /landmarks/{id}`, `GET /landmarks/near`, and `POST /landmarks/within` as-is.
 - Add frontend config via `VITE_API_BASE_URL`.
-- Add backend dev-only CORS config allowing `http://localhost:5173`.
 - Document the backend datasource settings explicitly in the post:
   - `spring.datasource.url`
   - `spring.datasource.username`
@@ -133,11 +133,11 @@
 ## Test Plan
 
 - Backend verification:
-  - the sample SQL seeds the landmark data before the API walkthrough begins
+  - the official sample SQL seeds the landmark data before the API walkthrough begins
   - `GET /landmarks/near` returns nearby results for a clicked point near Ferry Building and Union Square.
   - `POST /landmarks/within` returns sensible results for the initial polygon bounded by Fisherman's Wharf, Oracle Park, Mission, and the western edge of Golden Gate Park.
   - the initial polygon-based load includes both the downtown landmarks and Golden Gate Park.
-  - local development requests from the Vite frontend succeed without CORS failures
+  - local development requests from the Vite frontend succeed without CORS failures when pointed at the sample backend
   - the documented Docker command, service name, and datasource settings connect successfully to `FREEPDB1`
 - Frontend verification:
   - initial page load renders the map and only the landmarks returned for the predefined polygon
@@ -158,6 +158,7 @@
 - The blog will be a full walkthrough, not just an announcement post.
 - The predefined initial polygon is intentionally widened westward so Golden Gate Park is included in the first load alongside the downtown landmarks.
 - The sample data setup comes from SQL initialization derived from the PR sample rather than from manual data entry in the blog.
+- The PR will be merged before publication, so the backend instructions will target the official sample application rather than a forked copy in this repository.
 - The title keeps "Oracle AI Database 26ai" for now, but the exact product naming should be rechecked against Oracle's current branding when drafting the final article title.
 - The frontend remains a separate app rather than being bundled into the Spring Boot sample.
 - We are optimizing for clarity and common tooling rather than the fewest possible dependencies, which is why the default stack is React + Vite + React Leaflet.
