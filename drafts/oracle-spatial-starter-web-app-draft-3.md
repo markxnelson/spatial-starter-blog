@@ -594,6 +594,6 @@ If you are using Oracle Spatial with Spring Boot, I would genuinely love feedbac
 
 ## Links
 
-- Spring Cloud Oracle repository: `https://github.com/oracle/spring-cloud-oracle`
+- [Spring Cloud Oracle repository](https://github.com/oracle/spring-cloud-oracle)
 - Spatial sample module: `database/starters/oracle-spring-boot-starter-samples/oracle-spring-boot-sample-spatial`
-- Frontend companion repository for this demo: `https://github.com/markxnelson/spatial-starter-blog`
+- [Frontend companion repository for this demo](https://github.com/markxnelson/spatial-starter-blog)
