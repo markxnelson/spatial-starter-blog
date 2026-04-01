@@ -10,11 +10,14 @@
 - Write the final post in a WordPress-friendly format that can be imported or pasted with minimal cleanup: clean Markdown or HTML-compatible heading hierarchy, simple code blocks, no exotic callout syntax, and screenshots placed where they naturally map to WordPress media insertion.
 - Use code samples and images liberally throughout the post so readers can follow the build visually and copy concrete examples at each step.
 - Assume the Spring Cloud Oracle PR is merged before publication and use the official sample application as the backend instead of maintaining a duplicate backend in this repo.
+- Make it clear in the post that this is a v1 release and that we would genuinely love feedback from developers using Oracle Spatial with Spring Boot.
 
 ## Blog Outline
 
 1. Title: `Building a Simple Spatial Web App with the New Spring Boot Starter for Oracle AI Database 26ai`
 2. Intro: what the new starter adds, why spatial in a normal Spring Boot app is interesting, and what we are going to build.
+   - note early that this is the v1 release
+   - invite feedback from real Oracle Spatial + Spring Boot users
 3. Prerequisites: Java, Maven, Node/npm, Docker, and access to the sample code.
 4. Run Oracle Database Free locally in Docker, configure the official sample application's datasource, and explain how its SQL initializes the spatial table, metadata, index, and seed data.
 5. The scenario: a tiny San Francisco landmarks app with a REST backend and a browser map.
@@ -52,6 +55,7 @@
 ## Backend Plan
 
 - Treat the merged Spring Cloud Oracle sample app as the backend of record.
+- Explain in the post that the code is merged into `main`, but the new spatial starter artifacts may not yet be available from Maven Central at publication time, so the sample may need to be run from a source checkout until the next release is published.
 - Include an explicit local database setup section in the post:
   - run Oracle Database Free locally with a concrete Docker command
   - use `docker run -d --name oracle-free -p 1521:1521 -e ORACLE_PWD=Welcome1 container-registry.oracle.com/database/free:latest`
@@ -188,6 +192,7 @@
 - The PR will be merged before publication, so the backend instructions will target the official sample application rather than a forked copy in this repository.
 - The most reliable way to run the sample locally is from the sample module directory with datasource properties passed via `-Dspring-boot.run.arguments`, using the JDBC URL form `jdbc:oracle:thin:@//localhost:1521/FREEPDB1`.
 - Based on actual local testing, the sample required a manually created `spatialsample` database user with Oracle Spatial-related grants, manual schema/seed setup, and a local `@CrossOrigin(origins = "http://localhost:5173")` annotation on `LandmarkController` before the frontend worked.
+- At draft time, assume the merged code may still be ahead of the next Maven Central release, so the article should avoid implying the new starter jar is already generally available from Central unless that has been verified again before publication.
 - The title keeps "Oracle AI Database 26ai" for now, but the exact product naming should be rechecked against Oracle's current branding when drafting the final article title.
 - The frontend remains a separate app rather than being bundled into the Spring Boot sample.
 - We are optimizing for clarity and common tooling rather than the fewest possible dependencies, which is why the default stack is React + Vite + React Leaflet.
