@@ -56,10 +56,32 @@
   - run Oracle Database Free locally with a concrete Docker command
   - use `docker run -d --name oracle-free -p 1521:1521 -e ORACLE_PWD=Welcome1 container-registry.oracle.com/database/free:latest`
   - note that the container must become healthy before the app connects
-  - configure the sample application's Spring Boot datasource in `application.yaml` or `application.properties`
-  - use `spring.datasource.url=jdbc:oracle:thin:@localhost:1521/FREEPDB1`
-  - use the matching `spring.datasource.username` and `spring.datasource.password` properties
-  - explain that the sample SQL handles table creation, `USER_SDO_GEOM_METADATA`, spatial index creation, and seed inserts
+  - document that we had to create a dedicated sample user manually after the database started by connecting as `system` and running:
+    - `create user spatialsample identified by spatialsample;`
+    - `grant create session to spatialsample;`
+    - `grant create table to spatialsample;`
+    - `grant create view to spatialsample;`
+    - `grant create sequence to spatialsample;`
+    - `grant create procedure to spatialsample;`
+    - `grant unlimited tablespace to spatialsample;`
+    - `grant create indextype to spatialsample;`
+    - `grant create operator to spatialsample;`
+    - `grant execute on mdsys.sdo_geometry to spatialsample;`
+    - `grant execute on mdsys.sdo_util to spatialsample;`
+    - `grant execute on mdsys.sdo_geom to spatialsample;`
+    - `grant execute on mdsys.sdo_cs to spatialsample;`
+    - `grant execute on mdsys.spatial_index_v2 to spatialsample;`
+  - document that we then connected as `spatialsample` and manually created the schema and seed data:
+    - `create table landmarks ( id number primary key, name varchar2(200) not null, category varchar2(100) not null, geometry mdsys.sdo_geometry not null );`
+    - `insert into user_sdo_geom_metadata (table_name, column_name, diminfo, srid) values ( 'LANDMARKS', 'GEOMETRY', mdsys.sdo_dim_array( mdsys.sdo_dim_element('LONG', -180, 180, 0.005), mdsys.sdo_dim_element('LAT', -90, 90, 0.005) ), 4326 );`
+    - `create index landmarks_spatial_idx on landmarks (geometry) indextype is mdsys.spatial_index_v2;`
+    - `insert into landmarks (id, name, category, geometry) values (1, 'Ferry Building', 'MARKET', sdo_util.from_geojson('{"type":"Point","coordinates":[-122.3933,37.7955]}', null, 4326));`
+    - `insert into landmarks (id, name, category, geometry) values (2, 'Union Square', 'PLAZA', sdo_util.from_geojson('{"type":"Point","coordinates":[-122.4074,37.7879]}', null, 4326));`
+    - `insert into landmarks (id, name, category, geometry) values (3, 'Golden Gate Park', 'PARK', sdo_util.from_geojson('{"type":"Polygon","coordinates":[[[-122.511,37.771],[-122.454,37.771],[-122.454,37.768],[-122.511,37.768],[-122.511,37.771]]]}', null, 4326));`
+    - `commit;`
+  - document the working local run command for the sample app:
+    - `cd /home/mark/spring-cloud-oracle/database/starters/oracle-spring-boot-starter-samples/oracle-spring-boot-sample-spatial`
+    - `mvn spring-boot:run -Dspring-boot.run.arguments="--spring.datasource.url=jdbc:oracle:thin:@//localhost:1521/FREEPDB1 --spring.datasource.username=spatialsample --spring.datasource.password=spatialsample"`
 - Keep the existing `Landmark` contract unchanged: `id`, `name`, `category`, `geometry`.
 - Keep the existing spatial endpoints as the core demonstrations:
   - `POST /landmarks`
@@ -69,7 +91,10 @@
 - Keep the `POST /landmarks/within` request shape as `geometry` plus `mask`, since the sample already supports a caller-provided mask.
 - Do not add a generic list endpoint.
 - Add development-only CORS support for `http://localhost:5173` to the sample backend if the merged sample does not already allow the frontend origin.
-- State explicitly in the post that any CORS setup is for local development only and should not be copied unchanged into production.
+- Record the concrete local fix we needed:
+  - add `import org.springframework.web.bind.annotation.CrossOrigin;`
+  - add `@CrossOrigin(origins = "http://localhost:5173")` on `LandmarkController`
+- State explicitly in the post that this CORS setup is for local development only and should not be copied unchanged into production.
 - Keep the browser/backend boundary GeoJSON-first throughout the article to match both the starter design and the web mapping ecosystem.
 
 ## Repo Structure
@@ -129,16 +154,18 @@
 - `POST /landmarks/within` using the initial San Francisco polygon and `mask: "ANYINTERACT"`.
 - `POST /landmarks/within` using the current viewport polygon from the browser map.
 - Include the exact Docker run command and the exact datasource configuration snippet among the copied code samples in the post.
+- Include the exact working `mvn spring-boot:run -Dspring-boot.run.arguments="..."` sample-app command among the copied code samples in the post.
+- Include the exact user-creation grants, schema setup SQL, and seed-data SQL among the copied code samples in the post.
 
 ## Test Plan
 
 - Backend verification:
-  - the official sample SQL seeds the landmark data before the API walkthrough begins
+  - the sample database setup works end to end when we create the `spatialsample` user, grant the required privileges, and run the schema and seed SQL manually
   - `GET /landmarks/near` returns nearby results for a clicked point near Ferry Building and Union Square.
   - `POST /landmarks/within` returns sensible results for the initial polygon bounded by Fisherman's Wharf, Oracle Park, Mission, and the western edge of Golden Gate Park.
   - the initial polygon-based load includes both the downtown landmarks and Golden Gate Park.
   - local development requests from the Vite frontend succeed without CORS failures when pointed at the sample backend
-  - the documented Docker command, service name, and datasource settings connect successfully to `FREEPDB1`
+  - the documented Docker command, service name, manual user creation, and datasource settings connect successfully to `FREEPDB1`
 - Frontend verification:
   - initial page load renders the map and only the landmarks returned for the predefined polygon
   - clicking the map updates the nearest-results panel and map highlighting
@@ -159,6 +186,8 @@
 - The predefined initial polygon is intentionally widened westward so Golden Gate Park is included in the first load alongside the downtown landmarks.
 - The sample data setup comes from SQL initialization derived from the PR sample rather than from manual data entry in the blog.
 - The PR will be merged before publication, so the backend instructions will target the official sample application rather than a forked copy in this repository.
+- The most reliable way to run the sample locally is from the sample module directory with datasource properties passed via `-Dspring-boot.run.arguments`, using the JDBC URL form `jdbc:oracle:thin:@//localhost:1521/FREEPDB1`.
+- Based on actual local testing, the sample required a manually created `spatialsample` database user with Oracle Spatial-related grants, manual schema/seed setup, and a local `@CrossOrigin(origins = "http://localhost:5173")` annotation on `LandmarkController` before the frontend worked.
 - The title keeps "Oracle AI Database 26ai" for now, but the exact product naming should be rechecked against Oracle's current branding when drafting the final article title.
 - The frontend remains a separate app rather than being bundled into the Spring Boot sample.
 - We are optimizing for clarity and common tooling rather than the fewest possible dependencies, which is why the default stack is React + Vite + React Leaflet.
